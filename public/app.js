@@ -9,7 +9,7 @@ const state = {
   isArtist: false,
   view: 'welcome',
   drawStrokes: [],
-  brush: { color: '#fff', size: 4, erasing: false },
+  brush: { color: '#fff', size: 4, mode: 'pen' },
   drawRoundInfo: null,
   drawPrompts: ['Confetti cannon', 'DJ robot', 'Midnight kiss cam', 'Floating disco ball', 'Champagne tower', 'Sparkler dance'],
   useRandomPrompts: false
@@ -131,12 +131,7 @@ function repaintCanvas() {
   if (!ctx || !canvas) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawStrokes.forEach((s) => {
-    ctx.strokeStyle = s.color || '#fff';
-    ctx.lineWidth = s.size || 4;
-    ctx.beginPath();
-    ctx.moveTo(s.x0, s.y0);
-    ctx.lineTo(s.x1, s.y1);
-    ctx.stroke();
+    drawStroke(s, false);
   });
 }
 
@@ -165,9 +160,17 @@ function setupCanvas(isArtist) {
     const move = (e) => {
       if (!drawing) return;
       const pos = getPos(e);
-      const color = state.brush.erasing ? '#0f111f' : state.brush.color;
-      const size = state.brush.size;
-      drawStroke({ x0: lastPos.x, y0: lastPos.y, x1: pos.x, y1: pos.y, color, size }, true);
+      const mode = state.brush.mode || 'pen';
+      const stroke = {
+        x0: lastPos.x,
+        y0: lastPos.y,
+        x1: pos.x,
+        y1: pos.y,
+        color: mode === 'eraser' ? '#0f111f' : state.brush.color,
+        size: state.brush.size,
+        mode
+      };
+      drawStroke(stroke, true);
       lastPos = pos;
       e.preventDefault();
     };
@@ -182,12 +185,54 @@ function setupCanvas(isArtist) {
 }
 
 function drawStroke(stroke, emit) {
-  ctx.strokeStyle = stroke.color || '#fff';
+  const mode = stroke.mode || 'pen';
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
   ctx.lineWidth = stroke.size || 4;
-  ctx.beginPath();
-  ctx.moveTo(stroke.x0, stroke.y0);
-  ctx.lineTo(stroke.x1, stroke.y1);
-  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
+
+  if (mode === 'marker') {
+    ctx.globalAlpha = 0.55;
+  }
+  if (mode === 'neon') {
+    ctx.shadowColor = stroke.color || '#fff';
+    ctx.shadowBlur = 14;
+  }
+  if (mode === 'eraser') {
+    ctx.strokeStyle = '#0f111f';
+  } else {
+    ctx.strokeStyle = stroke.color || '#fff';
+  }
+
+  if (mode === 'spray') {
+    const dots = 12;
+    for (let i = 0; i < dots; i += 1) {
+      const t = i / dots;
+      const px = stroke.x0 + (stroke.x1 - stroke.x0) * t;
+      const py = stroke.y0 + (stroke.y1 - stroke.y0) * t;
+      const r = (stroke.size || 4) * 1.4;
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.random() * r;
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist;
+      ctx.beginPath();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.globalAlpha = 0.8;
+      ctx.arc(px + dx, py + dy, (stroke.size || 4) * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(stroke.x0, stroke.y0);
+    ctx.lineTo(stroke.x1, stroke.y1);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
   drawStrokes.push(stroke);
   if (emit) {
     socket.emit('drawStroke', { code: state.code, stroke });
@@ -240,7 +285,6 @@ function renderDrawRound({ artist, round, total, deadline, strokes = [] }) {
   els.gameContent.innerHTML = '';
   els.gameContent.appendChild(wrap);
   attachCountdown(wrap, deadline);
-
 }
 
 function renderArtistView(prompt, roundInfo) {
@@ -259,12 +303,16 @@ function renderArtistView(prompt, roundInfo) {
     <div class="palette">
       ${['#ffffff', '#ff6b6b', '#ffd166', '#06d6a0', '#4ecdc4', '#1a8fe3', '#c77dff', '#0f111f'].map((c) => `<button class="chip" data-color="${c}" style="background:${c};"></button>`).join('')}
     </div>
+    <div class="mode-row">
+      <button class="mode-btn" data-mode="pen">Pen</button>
+      <button class="mode-btn" data-mode="neon">Neon</button>
+      <button class="mode-btn" data-mode="marker">Marker</button>
+      <button class="mode-btn" data-mode="spray">Spray</button>
+      <button class="mode-btn" data-mode="eraser">Eraser</button>
+    </div>
     <div class="row" style="align-items:center;">
       <label>Brush size</label>
-      <input id="brush-size" type="range" min="2" max="16" value="${state.brush.size}" />
-      <label style="display:flex;align-items:center;gap:6px;"><input id="eraser-toggle" type="checkbox" ${state.brush.erasing ? 'checked' : ''}/> Eraser</label>
-      <label style="display:flex;align-items:center;gap:6px;"><input id="glow-toggle" type="checkbox" /> Neon glow</label>
-      <label style="display:flex;align-items:center;gap:6px;"><input id="marker-toggle" type="checkbox" /> Marker (soft)</label>
+      <input id="brush-size" type="range" min="2" max="20" value="${state.brush.size}" />
     </div>
     <div class="row">
       <button class="secondary" id="undo-stroke">Undo</button>
@@ -274,33 +322,20 @@ function renderArtistView(prompt, roundInfo) {
   controls.querySelectorAll('.chip').forEach((chip) => {
     chip.addEventListener('click', () => {
       state.brush.color = chip.dataset.color;
-      state.brush.erasing = chip.dataset.color === '#0f111f';
       ctx.strokeStyle = state.brush.color;
-      if (document.getElementById('glow-toggle')?.checked) {
-        ctx.shadowColor = state.brush.color;
-        ctx.shadowBlur = 14;
-      }
     });
   });
   controls.querySelector('#brush-size').addEventListener('input', (e) => {
     state.brush.size = Number(e.target.value);
     ctx.lineWidth = state.brush.size;
   });
-  controls.querySelector('#eraser-toggle').addEventListener('change', (e) => {
-    state.brush.erasing = e.target.checked;
-  });
-  controls.querySelector('#glow-toggle').addEventListener('change', (e) => {
-    if (e.target.checked) {
-      ctx.shadowColor = state.brush.color;
-      ctx.shadowBlur = 14;
-    } else {
-      ctx.shadowColor = 'transparent';
-      ctx.shadowBlur = 0;
-    }
-  });
-  controls.querySelector('#marker-toggle').addEventListener('change', (e) => {
-    ctx.globalAlpha = e.target.checked ? 0.55 : 1;
-  });
+  const modeButtons = controls.querySelectorAll('.mode-btn');
+  const setMode = (mode) => {
+    state.brush.mode = mode;
+    modeButtons.forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === mode));
+  };
+  modeButtons.forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+  setMode(state.brush.mode || 'pen');
   controls.querySelector('#clear-canvas').addEventListener('click', () => {
     drawStrokes = [];
     repaintCanvas();

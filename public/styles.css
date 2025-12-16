@@ -1,12 +1,14 @@
 :root {
-  --bg: #0b0c14;
+  --bg: #06070f;
   --panel: rgba(255, 255, 255, 0.08);
-  --text: #f6f7fb;
-  --muted: #cfd3e2;
-  --accent: #ff7af6;
-  --accent-2: #5af0ff;
+  --text: #f7f9ff;
+  --muted: #c8cde0;
+  --accent: #ff6bd6;
+  --accent-2: #5cfeff;
+  --accent-3: #ffd166;
   --card: rgba(255, 255, 255, 0.06);
-  --border: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.12);
+  --glow: 0 12px 40px rgba(255, 107, 214, 0.25), 0 0 80px rgba(92, 254, 255, 0.12);
 }
 
 *,
@@ -18,15 +20,19 @@
 body {
   margin: 0;
   font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-  background: radial-gradient(circle at 20% 20%, rgba(255, 122, 246, 0.12), transparent 30%), radial-gradient(circle at 80% 10%, rgba(90, 240, 255, 0.14), transparent 28%), radial-gradient(circle at 50% 80%, rgba(255, 214, 102, 0.12), transparent 32%), var(--bg);
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255, 107, 214, 0.2), transparent 28%),
+    radial-gradient(circle at 85% 15%, rgba(92, 254, 255, 0.18), transparent 25%),
+    radial-gradient(circle at 50% 80%, rgba(255, 209, 102, 0.16), transparent 30%),
+    linear-gradient(145deg, #05060d 0%, #0d0f1d 60%, #05060d 100%);
   color: var(--text);
   min-height: 100vh;
 }
 
 #app {
-  max-width: 1100px;
-  margin: 32px auto 80px;
-  padding: 0 20px;
+  max-width: 1200px;
+  margin: 32px auto 96px;
+  padding: 0 24px;
 }
 
 .hero {
@@ -50,12 +56,12 @@ body {
 }
 
 .card {
-  background: var(--card);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
   border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 22px;
-  backdrop-filter: blur(6px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  border-radius: 20px;
+  padding: 26px;
+  backdrop-filter: blur(10px);
+  box-shadow: var(--glow);
 }
 
 .split {
@@ -73,7 +79,7 @@ body {
 
 label {
   display: block;
-  margin: 10px 0 6px;
+  margin: 12px 0 8px;
   color: var(--muted);
   font-size: 14px;
 }
@@ -81,19 +87,28 @@ label {
 label.inline {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  color: var(--text);
+}
+
+input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent-2);
+  cursor: pointer;
 }
 
 input,
 textarea,
 select {
   width: 100%;
-  padding: 12px;
-  border-radius: 12px;
+  padding: 13px;
+  border-radius: 14px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--text);
   font-size: 15px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 textarea {
@@ -103,19 +118,21 @@ textarea {
 
 button {
   margin-top: 12px;
-  padding: 12px 16px;
-  background: linear-gradient(120deg, var(--accent), var(--accent-2));
+  padding: 13px 18px;
+  background: linear-gradient(120deg, var(--accent), var(--accent-2), var(--accent-3));
   border: none;
   color: #0b0c14;
   font-weight: 700;
-  border-radius: 12px;
+  border-radius: 14px;
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+  box-shadow: 0 10px 30px rgba(255, 107, 214, 0.3);
 }
 
 button:hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(255, 122, 246, 0.25);
+  filter: brightness(1.03);
+  box-shadow: 0 14px 36px rgba(92, 254, 255, 0.28);
 }
 
 button.secondary {
@@ -123,6 +140,14 @@ button.secondary {
   color: var(--text);
   border: 1px solid var(--border);
   box-shadow: none;
+}
+
+.chip-button {
+  border-radius: 999px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
 }
 
 .hint {
@@ -161,7 +186,7 @@ button.secondary {
 .players {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 10px;
+  gap: 12px;
   margin-top: 16px;
 }
 
@@ -251,6 +276,7 @@ canvas {
   max-width: 1200px;
   height: 720px;
   display: block;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 40px rgba(92, 254, 255, 0.15);
 }
 
 .chat {
@@ -277,25 +303,47 @@ canvas {
 
 .tool-row {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .palette {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .chip {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   border: 1px solid var(--border);
   cursor: pointer;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
 }
 
 input[type='range'] {
   accent-color: var(--accent);
+}
+
+.mode-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mode-btn {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 14px rgba(92, 254, 255, 0.35);
+  background: rgba(92, 254, 255, 0.08);
 }
 
 @media (max-width: 700px) {
