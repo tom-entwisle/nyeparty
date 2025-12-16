@@ -271,7 +271,7 @@ button.secondary {
 canvas {
   border-radius: 12px;
   border: 1px solid var(--border);
-  background: #0f111f;
+  background: #ffffff;
   width: 100%;
   max-width: 1200px;
   height: 720px;
@@ -279,9 +279,55 @@ canvas {
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 40px rgba(92, 254, 255, 0.15);
 }
 
+.play-area {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.canvas-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.side-col {
+  width: 320px;
+  display: grid;
+  gap: 10px;
+}
+
+.size-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.size-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.size-btn .dot {
+  border-radius: 999px;
+  background: #fff;
+}
+
+.size-btn.active {
+  border-color: var(--accent-2);
+  box-shadow: 0 0 14px rgba(92, 254, 255, 0.35);
+  transform: translateY(-1px);
+}
+
 .chat {
   margin-top: 10px;
-  max-height: 180px;
+  max-height: 320px;
   overflow: auto;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border);
@@ -344,6 +390,26 @@ input[type='range'] {
   border-color: var(--accent-2);
   box-shadow: 0 0 14px rgba(92, 254, 255, 0.35);
   background: rgba(92, 254, 255, 0.08);
+}
+
+.floaty {
+  animation: floaty 6s ease-in-out infinite;
+}
+
+.pulse {
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes floaty {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+  100% { transform: translateY(0px); }
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(92, 254, 255, 0.25); }
+  70% { box-shadow: 0 0 0 16px rgba(92, 254, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(92, 254, 255, 0); }
 }
 
 @media (max-width: 700px) {

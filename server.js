@@ -231,6 +231,7 @@ function startNextDraw(room, code) {
   state.round += 1;
   state.strokes = [];
   state.guessed = false;
+  state.bgColor = '#ffffff';
   if (state.round > state.maxRounds) {
     endDraw(room, code);
     return;
@@ -247,9 +248,10 @@ function startNextDraw(room, code) {
     round: state.round,
     total: state.maxRounds,
     deadline,
-    strokes: state.strokes
+    strokes: state.strokes,
+    bgColor: state.bgColor
   });
-  io.to(artistId).emit('drawPrompt', { prompt, deadline });
+  io.to(artistId).emit('drawPrompt', { prompt, deadline, bgColor: state.bgColor });
 
   room.timer = setTimeout(() => {
     io.to(code).emit('guessResult', { prompt, success: false, message: 'Time is up!' });
@@ -278,7 +280,8 @@ function startDraw(room, code, payload = {}) {
     currentPrompt: null,
     guessed: false,
     artistId: null,
-    deadline: null
+    deadline: null,
+    bgColor: '#ffffff'
   };
   startNextDraw(room, code);
 }
@@ -364,10 +367,11 @@ function sendGameSnapshot(socket, room) {
       round: game.round,
       total: game.maxRounds,
       deadline: game.deadline || Date.now() + DRAW_ROUND_TIME,
-      strokes: game.strokes || []
+      strokes: game.strokes || [],
+      bgColor: game.bgColor || '#ffffff'
     });
     if (socket.id === game.artistId && game.currentPrompt) {
-      socket.emit('drawPrompt', { prompt: game.currentPrompt, deadline: game.deadline || Date.now() + DRAW_ROUND_TIME });
+      socket.emit('drawPrompt', { prompt: game.currentPrompt, deadline: game.deadline || Date.now() + DRAW_ROUND_TIME, bgColor: game.bgColor || '#ffffff' });
     }
     if (game.strokes?.length) {
       socket.emit('drawState', { strokes: game.strokes });
@@ -480,6 +484,15 @@ io.on('connection', (socket) => {
     if (socket.id !== state.artistId || !state.strokes.length) return;
     state.strokes.pop();
     io.to(code.toUpperCase()).emit('undoStroke', { strokes: state.strokes });
+  });
+
+  socket.on('setCanvasBg', ({ code, color }) => {
+    const room = rooms.get((code || '').toUpperCase());
+    if (!room || !room.game || room.game.type !== 'draw') return;
+    const state = room.game;
+    if (socket.id !== state.artistId) return;
+    state.bgColor = color || '#ffffff';
+    io.to(code.toUpperCase()).emit('canvasBgChange', { color: state.bgColor });
   });
 
   socket.on('sendGuess', ({ code, guess }) => {

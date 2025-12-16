@@ -9,7 +9,8 @@ const state = {
   isArtist: false,
   view: 'welcome',
   drawStrokes: [],
-  brush: { color: '#fff', size: 4, mode: 'pen' },
+  brush: { color: '#000000', size: 6, mode: 'pen' },
+  canvasBg: '#ffffff',
   drawRoundInfo: null,
   drawPrompts: ['Confetti cannon', 'DJ robot', 'Midnight kiss cam', 'Floating disco ball', 'Champagne tower', 'Sparkler dance'],
   useRandomPrompts: false
@@ -144,6 +145,7 @@ function setupCanvas(isArtist) {
   ctx.lineCap = 'round';
   ctx.lineWidth = state.brush.size;
   ctx.strokeStyle = state.brush.color;
+  canvas.style.backgroundColor = state.canvasBg || '#ffffff';
 
   if (isArtist) {
     const startDraw = (e) => {
@@ -202,7 +204,7 @@ function drawStroke(stroke, emit) {
     ctx.shadowBlur = 14;
   }
   if (mode === 'eraser') {
-    ctx.strokeStyle = '#0f111f';
+    ctx.strokeStyle = state.canvasBg || '#ffffff';
   } else {
     ctx.strokeStyle = stroke.color || '#fff';
   }
@@ -239,22 +241,33 @@ function drawStroke(stroke, emit) {
   }
 }
 
-function renderDrawRound({ artist, round, total, deadline, strokes = [] }) {
+function renderDrawRound({ artist, round, total, deadline, strokes = [], bgColor }) {
   state.isArtist = false;
+  state.canvasBg = bgColor || '#ffffff';
   state.drawRoundInfo = { round, total, deadline };
   drawStrokes = [...strokes];
   const wrap = document.createElement('div');
   wrap.className = 'game-stage';
-  wrap.innerHTML = `<p class="eyebrow">Round ${round}/${total}</p><h2>${artist} is drawing...</h2><p class="hint">Guess quickly! <span class="countdown"></span></p>`;
+  wrap.innerHTML = `<p class="eyebrow">Round ${round}/${total}</p><h2 class="floaty">${artist} is drawing...</h2><p class="hint">Guess quickly! <span class="countdown"></span></p>`;
+
+  const play = document.createElement('div');
+  play.className = 'play-area';
+
+  const canvasCol = document.createElement('div');
+  canvasCol.className = 'canvas-col';
   const canvasHolder = document.createElement('div');
   canvasHolder.appendChild(setupCanvas(false));
-  wrap.appendChild(canvasHolder);
   repaintCanvas();
+  canvasCol.appendChild(canvasHolder);
+  play.appendChild(canvasCol);
+
+  const side = document.createElement('div');
+  side.className = 'side-col';
 
   const chat = document.createElement('div');
   chat.className = 'chat';
   chat.id = 'guess-feed';
-  wrap.appendChild(chat);
+  side.appendChild(chat);
 
   const guessRow = document.createElement('div');
   guessRow.className = 'row';
@@ -266,21 +279,23 @@ function renderDrawRound({ artist, round, total, deadline, strokes = [] }) {
       guessRow.querySelector('#guess-input').value = '';
     }
   });
-  wrap.appendChild(guessRow);
+  side.appendChild(guessRow);
 
   if (state.isHost) {
     const controls = document.createElement('div');
     controls.className = 'row';
     controls.innerHTML = `<button class="secondary" id="skip-draw">Skip round</button>`;
     controls.querySelector('#skip-draw').addEventListener('click', () => socket.emit('skipDraw', { code: state.code }));
-    wrap.appendChild(controls);
+    side.appendChild(controls);
   }
 
-  // live scoreboard
   const board = document.createElement('div');
   board.className = 'players players-board';
   renderScoreList(board);
-  wrap.appendChild(board);
+  side.appendChild(board);
+
+  play.appendChild(side);
+  wrap.appendChild(play);
 
   els.gameContent.innerHTML = '';
   els.gameContent.appendChild(wrap);
@@ -289,19 +304,30 @@ function renderDrawRound({ artist, round, total, deadline, strokes = [] }) {
 
 function renderArtistView(prompt, roundInfo) {
   state.isArtist = true;
+  state.canvasBg = roundInfo.bgColor || '#ffffff';
   drawStrokes = [];
   const wrap = document.createElement('div');
   wrap.className = 'game-stage';
-  wrap.innerHTML = `<p class="eyebrow">Round ${roundInfo.round}/${roundInfo.total}</p><h2>You draw:</h2><div class="pill">${prompt}</div><p class="hint">Keep it quick! <span class="countdown"></span></p>`;
+  wrap.innerHTML = `<p class="eyebrow">Round ${roundInfo.round}/${roundInfo.total}</p><h2 class="floaty">You draw:</h2><div class="pill">${prompt}</div><p class="hint">Keep it quick! <span class="countdown"></span></p>`;
+
+  const play = document.createElement('div');
+  play.className = 'play-area';
+
+  const canvasCol = document.createElement('div');
+  canvasCol.className = 'canvas-col';
   const canvasHolder = document.createElement('div');
   canvasHolder.appendChild(setupCanvas(true));
-  wrap.appendChild(canvasHolder);
+  canvasCol.appendChild(canvasHolder);
+  play.appendChild(canvasCol);
+
+  const side = document.createElement('div');
+  side.className = 'side-col';
 
   const controls = document.createElement('div');
   controls.className = 'tool-row';
   controls.innerHTML = `
     <div class="palette">
-      ${['#ffffff', '#ff6b6b', '#ffd166', '#06d6a0', '#4ecdc4', '#1a8fe3', '#c77dff', '#0f111f'].map((c) => `<button class="chip" data-color="${c}" style="background:${c};"></button>`).join('')}
+      ${['#000000', '#ffffff', '#ff6b6b', '#ffd166', '#06d6a0', '#4ecdc4', '#1a8fe3', '#c77dff', '#0f111f'].map((c) => `<button class="chip" data-color="${c}" style="background:${c};"></button>`).join('')}
     </div>
     <div class="mode-row">
       <button class="mode-btn" data-mode="pen">Pen</button>
@@ -310,9 +336,12 @@ function renderArtistView(prompt, roundInfo) {
       <button class="mode-btn" data-mode="spray">Spray</button>
       <button class="mode-btn" data-mode="eraser">Eraser</button>
     </div>
-    <div class="row" style="align-items:center;">
-      <label>Brush size</label>
-      <input id="brush-size" type="range" min="2" max="20" value="${state.brush.size}" />
+    <div class="size-buttons" id="size-buttons">
+      ${[3, 6, 10, 14, 20].map((s) => `<button class="size-btn" data-size="${s}"><span class="dot" style="width:${s / 2 + 4}px;height:${s / 2 + 4}px;"></span></button>`).join('')}
+    </div>
+    <div class="mode-row">
+      <span class="eyebrow">Canvas</span>
+      ${['#ffffff', '#fff8e1', '#e6f7ff', '#ffe6f2'].map((c) => `<button class="chip-button" data-bg="${c}" style="background:${c};color:#000;">${c === '#ffffff' ? 'White' : 'Tint'}</button>`).join('')}
     </div>
     <div class="row">
       <button class="secondary" id="undo-stroke">Undo</button>
@@ -325,10 +354,6 @@ function renderArtistView(prompt, roundInfo) {
       ctx.strokeStyle = state.brush.color;
     });
   });
-  controls.querySelector('#brush-size').addEventListener('input', (e) => {
-    state.brush.size = Number(e.target.value);
-    ctx.lineWidth = state.brush.size;
-  });
   const modeButtons = controls.querySelectorAll('.mode-btn');
   const setMode = (mode) => {
     state.brush.mode = mode;
@@ -336,6 +361,26 @@ function renderArtistView(prompt, roundInfo) {
   };
   modeButtons.forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
   setMode(state.brush.mode || 'pen');
+
+  const sizeButtons = controls.querySelectorAll('.size-btn');
+  const setSize = (size) => {
+    state.brush.size = size;
+    ctx.lineWidth = size;
+    sizeButtons.forEach((b) => b.classList.toggle('active', Number(b.dataset.size) === size));
+  };
+  sizeButtons.forEach((btn) => btn.addEventListener('click', () => setSize(Number(btn.dataset.size))));
+  setSize(state.brush.size || 6);
+
+  controls.querySelectorAll('.chip-button[data-bg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const color = btn.dataset.bg;
+      state.canvasBg = color;
+      canvas.style.backgroundColor = color;
+      repaintCanvas();
+      socket.emit('setCanvasBg', { code: state.code, color });
+    });
+  });
+
   controls.querySelector('#clear-canvas').addEventListener('click', () => {
     drawStrokes = [];
     repaintCanvas();
@@ -344,15 +389,20 @@ function renderArtistView(prompt, roundInfo) {
   controls.querySelector('#undo-stroke').addEventListener('click', () => {
     socket.emit('undoStroke', { code: state.code });
   });
-  wrap.appendChild(controls);
-  // live scoreboard for artist too
+  side.appendChild(controls);
+
   const board = document.createElement('div');
   board.className = 'players players-board';
   renderScoreList(board);
-  wrap.appendChild(board);
+  side.appendChild(board);
+
+  play.appendChild(side);
+  wrap.appendChild(play);
+
   els.gameContent.innerHTML = '';
   els.gameContent.appendChild(wrap);
   attachCountdown(wrap, roundInfo.deadline);
+  canvas.style.backgroundColor = state.canvasBg;
 }
 
 function renderResultsBoard(scores = []) {
@@ -396,7 +446,8 @@ socket.on('drawRound', (payload) => {
 
 socket.on('drawPrompt', (payload) => {
   swapView('game');
-  renderArtistView(payload.prompt, state.drawRoundInfo ? { ...state.drawRoundInfo, deadline: payload.deadline } : { round: 1, total: 1, deadline: payload.deadline });
+  state.canvasBg = payload.bgColor || '#ffffff';
+  renderArtistView(payload.prompt, state.drawRoundInfo ? { ...state.drawRoundInfo, deadline: payload.deadline, bgColor: payload.bgColor } : { round: 1, total: 1, deadline: payload.deadline, bgColor: payload.bgColor });
 });
 
 socket.on('drawingStroke', (stroke) => {
@@ -406,7 +457,10 @@ socket.on('drawingStroke', (stroke) => {
 
 socket.on('clearCanvas', () => {
   drawStrokes = [];
-  if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (ctx && canvas) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    canvas.style.backgroundColor = state.canvasBg || '#ffffff';
+  }
 });
 
 socket.on('undoStroke', ({ strokes }) => {
@@ -416,6 +470,14 @@ socket.on('undoStroke', ({ strokes }) => {
 
 socket.on('drawState', ({ strokes }) => {
   drawStrokes = strokes || [];
+  repaintCanvas();
+});
+
+socket.on('canvasBgChange', ({ color }) => {
+  state.canvasBg = color || '#ffffff';
+  if (canvas) {
+    canvas.style.backgroundColor = state.canvasBg;
+  }
   repaintCanvas();
 });
 
