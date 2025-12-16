@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NYE Party Play</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="hero">
+        <div class="hero__badge">NYE 2025</div>
+        <h1>Party Play</h1>
+        <p>Fast, silly, Jackbox-style games for everyone in the room or on the call.</p>
+      </header>
+
+      <section id="welcome" class="card">
+        <div class="split">
+          <div>
+            <h2>Start a Room</h2>
+            <label>Name</label>
+            <input id="host-name" type="text" placeholder="DJ Confetti" />
+            <label class="inline"><input id="random-prompts" type="checkbox" /> Use funny random prompts</label>
+            <button id="create-room">Create Room</button>
+          </div>
+          <div class="divider"></div>
+          <div>
+            <h2>Join a Room</h2>
+            <label>Name</label>
+            <input id="join-name" type="text" placeholder="Disco Duck" />
+            <label>Room code</label>
+            <input id="room-code" type="text" maxlength="4" placeholder="ABCD" />
+            <button id="join-room">Join</button>
+          </div>
+        </div>
+        <p class="hint">Share the code with friends. They join from phone or laptop.</p>
+      </section>
+
+      <section id="lobby" class="card hidden">
+        <div class="lobby-header">
+          <div>
+            <p class="eyebrow">Room Code</p>
+            <h2 id="lobby-code"></h2>
+          </div>
+          <div>
+            <p class="eyebrow">You are</p>
+            <h3 id="player-name"></h3>
+          </div>
+          <div id="host-badge" class="badge hidden">Host</div>
+        </div>
+        <div class="players" id="players"></div>
+        <div id="host-panel" class="host-panel hidden">
+          <h3>Sketch Charades</h3>
+          <p class="hint">One draws, everyone guesses. Rotates artists automatically.</p>
+          <div id="config-area"></div>
+        </div>
+        <div id="nonhost-note" class="hint hidden">Waiting for host to start Sketch Charades.</div>
+      </section>
+
+      <section id="game-area" class="card hidden">
+        <div id="game-content"></div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
+
